@@ -2,6 +2,8 @@
 
 **Share secrets without leaving a trail.**
 
+**Live Demo:** https://ashnote.onrender.com/
+
 Send passwords, API keys, private notes, or files up to **10 MB** using a link that self-destructs after a time limit or number of views. Everything—including filenames—is encrypted in your browser before upload, so neither chat history nor the server ever holds a readable copy.
 
 ---
