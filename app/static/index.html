@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ashnote — Self-Destructing Notes</title>
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem("ashnote-theme");
+        var d = s ? s === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <a class="brand-link" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+            <path d="M8 11h5"/>
+            <path d="M8 15h6"/>
+            <rect x="14.5" y="4.5" width="2.4" height="2.4" rx="0.6" fill="currentColor" stroke="none"/>
+            <rect x="18.2" y="2.4" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"/>
+            <rect x="18.6" y="7" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"/>
+            <circle cx="15.4" cy="9.2" r="0.95" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-name">Ashnote</span>
+      </a>
+      <div class="brand-actions">
+        <span class="badge">Zero-Knowledge · AES-256</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h1>Share a self-destructing note</h1>
+      <p class="subtitle">
+        Encrypted in your browser before upload. The server never sees your note or the key.
+      </p>
+
+      <div id="crypto-warning" class="banner banner-error hidden">
+        Browser encryption requires a secure context (<code>https://</code> or <code>http://localhost</code>).
+      </div>
+
+      <div id="error-banner" class="banner banner-error hidden"></div>
+
+      <form id="note-form">
+        <div class="tabs" role="tablist" aria-label="Share mode">
+          <button id="tab-text" class="tab is-active" type="button" role="tab" aria-selected="true">
+            Text Note
+          </button>
+          <button id="tab-file" class="tab" type="button" role="tab" aria-selected="false">
+            File (max 10 MB)
+          </button>
+        </div>
+
+        <div id="text-field" class="field">
+          <div class="field-header">
+            <label for="secret-text">Secret note</label>
+            <span id="char-count" class="hint">0 chars</span>
+          </div>
+          <textarea
+            id="secret-text"
+            placeholder="Paste a password, API key, or private message..."
+          ></textarea>
+        </div>
+
+        <div id="file-field" class="field hidden">
+          <div class="field-header">
+            <label for="secret-file">Secret file</label>
+            <span class="hint">Up to 10 MB · Filename encrypted too</span>
+          </div>
+          <label id="file-drop" class="file-drop" for="secret-file">
+            <strong id="file-drop-title">Choose a file or drop it here</strong>
+            <span id="file-drop-meta">Encrypted in your browser before upload</span>
+          </label>
+          <input id="secret-file" class="hidden" type="file">
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="ttl-select">Expires after</label>
+            <select id="ttl-select">
+              <option value="600">10 minutes</option>
+              <option value="3600" selected>1 hour</option>
+              <option value="86400">24 hours</option>
+              <option value="259200">3 days</option>
+              <option value="604800">7 days</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="views-select">Max views</label>
+            <select id="views-select">
+              <option value="1" selected>1 view (burn after reading)</option>
+              <option value="3">3 views</option>
+              <option value="5">5 views</option>
+              <option value="10">10 views</option>
+              <option value="custom">Custom (1–100)</option>
+            </select>
+            <div id="custom-views-wrap" class="custom-views-wrap hidden">
+              <input id="custom-views" type="number" min="1" max="100" value="2" aria-label="Custom max views">
+            </div>
+          </div>
+        </div>
+
+        <button id="submit-btn" class="btn btn-primary" type="submit">
+          Encrypt &amp; Create Link
+        </button>
+      </form>
+
+      <div id="result-panel" class="hidden">
+        <div class="banner banner-matcha">
+          Encrypted locally and stored. Share this link—the <code>#key</code> fragment never leaves your browser.
+        </div>
+
+        <label for="share-url">One-time share link</label>
+        <div class="share-box">
+          <input id="share-url" type="text" readonly>
+          <button id="copy-btn" class="btn btn-secondary" type="button">Copy Link</button>
+        </div>
+
+        <div class="meta-row">
+          <span id="result-meta"></span>
+          <button id="reset-btn" class="btn btn-ghost" type="button">Create Another Note</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer">
+      Notes vanish automatically when views run out or time expires.
+    </p>
+  </main>
+
+  <script type="module" src="/static/theme.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Note Not Found — Ashnote</title>
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem("ashnote-theme");
+        var d = s ? s === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <a class="brand-link" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+            <path d="M8 11h5"/>
+            <path d="M8 15h6"/>
+            <rect x="14.5" y="4.5" width="2.4" height="2.4" rx="0.6" fill="currentColor" stroke="none"/>
+            <rect x="18.2" y="2.4" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"/>
+            <rect x="18.6" y="7" width="2" height="2" rx="0.5" fill="currentColor" stroke="none"/>
+            <circle cx="15.4" cy="9.2" r="0.95" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-name">Ashnote</span>
+      </a>
+      <div class="brand-actions">
+        <span class="badge">404 · Unavailable</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="card">
+      <h1>Gone like ash</h1>
+      <p class="subtitle">
+        This note does not exist, has expired, or has already self-destructed.
+      </p>
+      <a class="btn btn-primary" href="/">Create a New Note</a>
+    </section>
+  </main>
+
+  <script type="module" src="/static/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+FROM python:3.13-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /bin/uv
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH" \
+    ASHNOTE_DB_PATH="/data/ashnote.db" \
+    ASHNOTE_TRUST_PROXY="1" \
+    PORT="8000"
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY app ./app
+
+RUN groupadd --system ashnote \
+    && useradd --system --gid ashnote --no-create-home ashnote \
+    && mkdir -p /data \
+    && chown -R ashnote:ashnote /app /data
+
+USER ashnote
+
+VOLUME ["/data"]
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/health', timeout=3)"
+
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
