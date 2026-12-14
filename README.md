@@ -1,73 +1,52 @@
 # Ashnote
 
-Self-destructing, zero-knowledge note and file sharing (up to 10 MB). Content and filenames are encrypted in the browser (`AES-256-GCM`); the key lives only in the URL `#fragment` and is never sent to the server.
+**Share secrets without leaving a trail.**
+
+Send passwords, API keys, private notes, or files up to **10 MB** using a link that self-destructs after a time limit or number of views. Everything—including filenames—is encrypted in your browser before upload, so neither chat history nor the server ever holds a readable copy.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A["Your Browser<br/>Encrypts with random AES-256-GCM key"] -->|Sends ciphertext only| B["Ashnote Server<br/>Stores encrypted blob in SQLite"]
+    A -. "Shares /n/{id}#key" .-> C["Recipient Browser<br/>Clicks Reveal"]
+    C -->|Atomic burn &amp; fetch| B
+    B -->|Returns ciphertext| C
+    C -->|Decrypts locally with #key| D["Note / File Download"]
+```
+
+- **Zero-knowledge encryption** — Encryption runs locally via the browser `Web Crypto API`. The decryption key lives only in the URL `#fragment`, which browsers never send to servers.
+- **Bot-safe reveal** — Link-preview crawlers (WhatsApp, Slack, Discord) only see the prompt page and never burn a 1-view note.
+- **Atomic self-destruction** — Reads use a serialized SQLite transaction (`BEGIN IMMEDIATE`) so simultaneous opens cannot read a 1-view link twice; expired and used-up links return the same `404`.
+
+---
+
+## How to Use It
+
+1. **Create** — Paste a note or drop a file (up to 10 MB), pick an expiry (`10m`–`7d`) and max views (`1`–`100`), and click **Encrypt & Create Link**.
+2. **Share** — Copy the generated `/n/{id}#key` link and send it.
+3. **Reveal & burn** — When the recipient clicks **Reveal & Decrypt Note**, the note decrypts in their browser and vanishes once views or time run out.
+
+---
 
 ## Run Locally
+
+Requires **Python 3.13+** and **[uv](https://docs.astral.sh/uv/)**.
 
 ```bash
 uv sync
 uv run fastapi dev app/main.py
 ```
 
-Run tests:
+Open `http://127.0.0.1:8000` (tests: `uv run pytest -v`).
 
-```bash
-uv run pytest -v
-```
-
-## Run with Docker
+### Run with Docker
 
 ```bash
 docker build -t ashnote .
-docker run -d \
-  --name ashnote \
-  -p 8000:8000 \
-  -v ashnote_data:/data \
-  --restart unless-stopped \
-  ashnote
+docker run -d --name ashnote -p 8000:8000 -v ashnote_data:/data ashnote
 ```
 
-Verify health:
-
-```bash
-curl http://127.0.0.1:8000/health
-```
-
-## Deploy Online
-
-Ashnote needs **HTTPS** (browsers require a secure context for `Web Crypto API`) and a **persistent volume** mounted at `/data` (so `ashnote.db` survives restarts). Run **1 worker** (`--workers 1`) because rate limiting is in-memory and SQLite uses local storage.
-
-### Railway / Render
-1. Push this repo to GitHub and create a new service from the `Dockerfile`.
-2. Attach a persistent volume mounted at `/data`.
-3. Confirm env vars: `ASHNOTE_DB_PATH=/data/ashnote.db` and `ASHNOTE_TRUST_PROXY=1`.
-
-### Fly.io
-1. Launch from the `Dockerfile`:
-   ```bash
-   fly launch --no-deploy
-   fly volumes create ashnote_data --size 1
-   ```
-2. Mount `/data` in `fly.toml` under `[mounts]`:
-   ```toml
-   [mounts]
-     source = "ashnote_data"
-     destination = "/data"
-   ```
-3. Deploy: `fly deploy`
-
-### VPS (Docker + Caddy)
-Run the container on `127.0.0.1:8000` with `-v ashnote_data:/data` and point Caddy (`reverse_proxy 127.0.0.1:8000`) at your domain for automatic HTTPS.
-
-## Environment Variables
-
-| Variable | Default | Purpose |
-| :--- | :--- | :--- |
-| `ASHNOTE_DB_PATH` | `ashnote.db` (`/data/ashnote.db` in Docker) | SQLite database path |
-| `ASHNOTE_TRUST_PROXY` | unset (`1` in Docker) | Trust `X-Forwarded-For` from reverse proxy |
-| `ASHNOTE_CLEANUP_INTERVAL_SECONDS` | `300` | Expired-note cleanup interval |
-| `ASHNOTE_CREATE_LIMIT` | `20` | Max creates per IP per create window |
-| `ASHNOTE_CREATE_WINDOW_SECONDS` | `600` | Create rate-limit window (seconds) |
-| `ASHNOTE_READ_LIMIT` | `60` | Max reads/views per IP per read window |
-| `ASHNOTE_READ_WINDOW_SECONDS` | `60` | Read rate-limit window (seconds) |
-| `PORT` | `8000` | Container HTTP port |
+> Deploying online requires **HTTPS** (for browser `Web Crypto API`) and a persistent volume mounted at `/data` (`ASHNOTE_DB_PATH=/data/ashnote.db`, `ASHNOTE_TRUST_PROXY=1`).
