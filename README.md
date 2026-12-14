@@ -29,6 +29,8 @@ Send passwords, API keys, private notes, or files up to **10 MB** using a link t
 Requires **Python 3.13+** and **[uv](https://docs.astral.sh/uv/)**.
 
 ```bash
+git clone https://github.com/om-dhawale/Ashnote.git
+cd Ashnote
 uv sync
 uv run fastapi dev app/main.py
 ```
@@ -43,3 +45,9 @@ docker run -d --name ashnote -p 8000:8000 -v ashnote_data:/data ashnote
 ```
 
 > Deploying online requires **HTTPS** (for browser `Web Crypto API`) and a persistent volume mounted at `/data` (`ASHNOTE_DB_PATH=/data/ashnote.db`, `ASHNOTE_TRUST_PROXY=1`).
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
