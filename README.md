@@ -8,15 +8,6 @@ Send passwords, API keys, private notes, or files up to **10 MB** using a link t
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A["Your Browser<br/>Encrypts with random AES-256-GCM key"] -->|Sends ciphertext only| B["Ashnote Server<br/>Stores encrypted blob in SQLite"]
-    A -. "Shares /n/{id}#key" .-> C["Recipient Browser<br/>Clicks Reveal"]
-    C -->|Atomic burn &amp; fetch| B
-    B -->|Returns ciphertext| C
-    C -->|Decrypts locally with #key| D["Note / File Download"]
-```
-
 - **Zero-knowledge encryption** — Encryption runs locally via the browser `Web Crypto API`. The decryption key lives only in the URL `#fragment`, which browsers never send to servers.
 - **Bot-safe reveal** — Link-preview crawlers (WhatsApp, Slack, Discord) only see the prompt page and never burn a 1-view note.
 - **Atomic self-destruction** — Reads use a serialized SQLite transaction (`BEGIN IMMEDIATE`) so simultaneous opens cannot read a 1-view link twice; expired and used-up links return the same `404`.
