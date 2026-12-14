@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.db import (
+    RESERVED_NOTE_IDS,
     cleanup_expired_notes,
     consume_note,
     create_note,
@@ -134,17 +135,6 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html", headers=NO_STORE_HEADERS)
 
 
-@app.get("/n/{note_id}")
-def reveal_page(note_id: str, request: Request) -> Response:
-    """Serve the reveal page if active, or the uniform 404 page."""
-    limited = _enforce_rate_limit(request, getattr(request.app.state, "read_limiter", None))
-    if limited is not None:
-        return limited
-    if not note_exists(get_db_path(), note_id):
-        return _not_found_html()
-    return FileResponse(STATIC_DIR / "reveal.html", headers=NO_STORE_HEADERS)
-
-
 @app.post("/api/notes")
 async def api_create_note(
     request: Request,
@@ -206,3 +196,17 @@ def api_consume_note(note_id: str, request: Request) -> Response:
             "X-Views-Remaining": str(views_remaining),
         },
     )
+
+
+@app.get("/n/{note_id}")
+@app.get("/{note_id}")
+def reveal_page(note_id: str, request: Request) -> Response:
+    """Serve the reveal page if active, or the uniform 404 page."""
+    if note_id.lower() in RESERVED_NOTE_IDS:
+        return _not_found_html()
+    limited = _enforce_rate_limit(request, getattr(request.app.state, "read_limiter", None))
+    if limited is not None:
+        return limited
+    if not note_exists(get_db_path(), note_id):
+        return _not_found_html()
+    return FileResponse(STATIC_DIR / "reveal.html", headers=NO_STORE_HEADERS)

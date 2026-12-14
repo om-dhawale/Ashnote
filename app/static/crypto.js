@@ -2,7 +2,8 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const IV_BYTES = 12;
-const KEY_BYTES = 32;
+const AES_KEY_BITS = 128;
+const VALID_KEY_BYTES = new Set([16, 32]);
 
 function toBase64Url(bytes) {
   let binary = "";
@@ -38,7 +39,7 @@ export function parseKeyFromHash(hash) {
 
 async function encryptFrame(meta, contentBytes) {
   const key = await window.crypto.subtle.generateKey(
-    { name: "AES-GCM", length: 256 },
+    { name: "AES-GCM", length: AES_KEY_BITS },
     true,
     ["encrypt", "decrypt"]
   );
@@ -86,7 +87,7 @@ export async function encryptFile(file) {
 
 export async function decryptPayload(packedBytes, keyString) {
   const rawKey = fromBase64Url(keyString);
-  if (rawKey.length !== KEY_BYTES) {
+  if (!VALID_KEY_BYTES.has(rawKey.length)) {
     throw new Error("Invalid decryption key length.");
   }
 

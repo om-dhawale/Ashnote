@@ -40,9 +40,11 @@ def test_read_once_note_lifecycle(client) -> None:
     )
     assert created.status_code == 201
     note_id = created.json()["id"]
+    assert len(note_id) == 8
+    assert note_id.isalnum()
 
     # Visiting the reveal page (e.g. preview bots) must not burn the view.
-    assert test_client.get(f"/n/{note_id}").status_code == 200
+    assert test_client.get(f"/{note_id}").status_code == 200
     assert test_client.get(f"/n/{note_id}").status_code == 200
 
     consumed = test_client.post(f"/api/notes/{note_id}/consume")
@@ -53,7 +55,17 @@ def test_read_once_note_lifecycle(client) -> None:
 
     # Second consume and subsequent page visit must both return 404.
     assert test_client.post(f"/api/notes/{note_id}/consume").status_code == 404
-    assert test_client.get(f"/n/{note_id}").status_code == 404
+    assert test_client.get(f"/{note_id}").status_code == 404
+
+
+def test_reserved_routes_not_shadowed_by_note_route(client) -> None:
+    test_client, _ = client
+    health = test_client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {"status": "ok"}
+
+    fav = test_client.get("/favicon.ico")
+    assert fav.status_code == 404
 
 
 def test_multi_view_countdown(client) -> None:
@@ -76,8 +88,8 @@ def test_multi_view_countdown(client) -> None:
 def test_uniform_404_for_missing_expired_and_used_up(client) -> None:
     test_client, db_path = client
 
-    missing_page = test_client.get("/n/does-not-exist")
-    missing_api = test_client.post("/api/notes/does-not-exist/consume")
+    missing_page = test_client.get("/doesnotexist")
+    missing_api = test_client.post("/api/notes/doesnotexist/consume")
     assert missing_page.status_code == 404
     assert missing_api.status_code == 404
 
@@ -87,7 +99,7 @@ def test_uniform_404_for_missing_expired_and_used_up(client) -> None:
         expires_at=int(time.time()) - 5,
         max_views=1,
     )
-    expired_page = test_client.get(f"/n/{expired_id}")
+    expired_page = test_client.get(f"/{expired_id}")
     expired_api = test_client.post(f"/api/notes/{expired_id}/consume")
     assert expired_page.status_code == 404
     assert expired_page.text == missing_page.text
@@ -98,7 +110,7 @@ def test_uniform_404_for_missing_expired_and_used_up(client) -> None:
     used_id = created.json()["id"]
     assert test_client.post(f"/api/notes/{used_id}/consume").status_code == 200
 
-    used_page = test_client.get(f"/n/{used_id}")
+    used_page = test_client.get(f"/{used_id}")
     used_api = test_client.post(f"/api/notes/{used_id}/consume")
     assert used_page.status_code == 404
     assert used_page.text == missing_page.text

@@ -91,10 +91,10 @@ def test_create_and_read_rate_limits_enforced(
         assert other.status_code == 201
         note_id = other.json()["id"]
 
-        # Read limit applies across GET /n/{id} and POST /api/notes/{id}/consume.
+        # Read limit applies across GET /{id} and POST /api/notes/{id}/consume.
         assert (
             client.get(
-                f"/n/{note_id}", headers={"X-Forwarded-For": "198.51.100.5"}
+                f"/{note_id}", headers={"X-Forwarded-For": "198.51.100.5"}
             ).status_code
             == 200
         )

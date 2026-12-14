@@ -16,7 +16,7 @@ const copyNoteBtn = document.getElementById("copy-note-btn");
 const downloadFileBtn = document.getElementById("download-file-btn");
 
 const keyString = parseKeyFromHash(window.location.hash);
-const noteId = window.location.pathname.replace(/^\/n\//, "").replace(/\/+$/, "");
+const noteId = window.location.pathname.replace(/^\/(?:n\/)?/, "").replace(/\/+$/, "");
 
 let fileDownloadUrl = null;
 let fileDownloadName = "secret.bin";

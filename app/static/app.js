@@ -176,7 +176,7 @@ form.addEventListener("submit", async (event) => {
     }
 
     const data = await response.json();
-    const shareUrl = `${window.location.origin}/n/${data.id}#${keyString}`;
+    const shareUrl = `${window.location.origin}/${data.id}#${keyString}`;
 
     shareUrlInput.value = shareUrl;
     const expiresLabel = new Date(data.expires_at * 1000).toLocaleString();

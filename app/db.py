@@ -1,10 +1,24 @@
 import os
 import secrets
 import sqlite3
+import string
 import time
 from pathlib import Path
 
 DEFAULT_DB_PATH = Path("ashnote.db")
+ID_ALPHABET = string.ascii_letters + string.digits
+ID_LENGTH = 8
+RESERVED_NOTE_IDS = frozenset(
+    {"health", "static", "api", "docs", "redoc", "openapi.json", "favicon.ico", "robots.txt"}
+)
+
+
+def _generate_note_id() -> str:
+    """Return a random 8-character alphanumeric note ID avoiding reserved route names."""
+    while True:
+        candidate = "".join(secrets.choice(ID_ALPHABET) for _ in range(ID_LENGTH))
+        if candidate.lower() not in RESERVED_NOTE_IDS:
+            return candidate
 
 
 def get_db_path() -> Path:
@@ -52,23 +66,29 @@ def create_note(
     max_views: int,
     now: int | None = None,
 ) -> str:
-    """Store an encrypted note blob and return its random URL-safe identifier."""
-    note_id = secrets.token_urlsafe(16)
+    """Store an encrypted note blob and return its random 8-char alphanumeric ID."""
     created_at = int(time.time()) if now is None else now
     conn = _connect(db_path)
     try:
-        conn.execute("BEGIN IMMEDIATE")
-        conn.execute(
-            """
-            INSERT INTO notes (id, ciphertext, expires_at, views_left, created_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (note_id, sqlite3.Binary(ciphertext), expires_at, max_views, created_at),
-        )
-        conn.execute("COMMIT")
-        return note_id
+        for _ in range(5):
+            note_id = _generate_note_id()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute(
+                    """
+                    INSERT INTO notes (id, ciphertext, expires_at, views_left, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (note_id, sqlite3.Binary(ciphertext), expires_at, max_views, created_at),
+                )
+                conn.execute("COMMIT")
+                return note_id
+            except sqlite3.IntegrityError:
+                conn.execute("ROLLBACK")
+        raise RuntimeError("Failed to allocate unique note ID")
     except Exception:
-        conn.execute("ROLLBACK")
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
         raise
     finally:
         conn.close()

@@ -19,7 +19,7 @@ Send passwords, API keys, private notes, or files up to **10 MB** using a link t
 ## How to Use It
 
 1. **Create** — Paste a note or drop a file (up to 10 MB), pick an expiry (`10m`–`7d`) and max views (`1`–`100`), and click **Encrypt & Create Link**.
-2. **Share** — Copy the generated `/n/{id}#key` link and send it.
+2. **Share** — Copy the generated `/{id}#key` link and send it.
 3. **Reveal & burn** — When the recipient clicks **Reveal & Decrypt Note**, the note decrypts in their browser and vanishes once views or time run out.
 
 ---
