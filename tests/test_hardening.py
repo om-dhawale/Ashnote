@@ -53,6 +53,7 @@ def test_sliding_window_limiter_resets_and_isolates_keys() -> None:
 def test_create_and_read_rate_limits_enforced(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("ASHNOTE_DB_PATH", str(tmp_path / "rl.db"))
     monkeypatch.setenv("ASHNOTE_CREATE_LIMIT", "2")
     monkeypatch.setenv("ASHNOTE_CREATE_WINDOW_SECONDS", "60")

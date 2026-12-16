@@ -44,7 +44,7 @@ docker build -t ashnote .
 docker run -d --name ashnote -p 8000:8000 -v ashnote_data:/data ashnote
 ```
 
-> Deploying online requires **HTTPS** (for browser `Web Crypto API`) and a persistent volume mounted at `/data` (`ASHNOTE_DB_PATH=/data/ashnote.db`, `ASHNOTE_TRUST_PROXY=1`).
+> Deploying online requires **HTTPS** (for browser `Web Crypto API`) and either a persistent volume mounted at `/data` (`ASHNOTE_DB_PATH=/data/ashnote.db`) or a hosted Postgres database (`DATABASE_URL`, e.g. Neon), with `ASHNOTE_TRUST_PROXY=1`.
 
 ---
 

@@ -5,12 +5,12 @@ link that dies after a time limit or a number of views. Content is encrypted in 
 browser, so the server never sees readable data.
 
 ## Stack
-Python (`uv`), FastAPI (`fastapi[standard]`), SQLite, plain HTML/JS.
+Python (`uv`), FastAPI (`fastapi[standard]`), SQLite / Postgres (`psycopg[binary]`), plain HTML/JS.
 
 ## Decisions
 - Use browser `Web Crypto API` (AES-128-GCM, 22-char `#key`) with binary packing; filenames and MIME types are encrypted inside the payload.
 - Two-step reveal: `GET /{id}` (8-char alphanumeric ID) shows a reveal page without burning a view; `POST /api/notes/{id}/consume` atomically consumes and returns ciphertext.
-- Store encrypted blobs in SQLite (`WAL` mode) on a persistent volume; run single-worker FastAPI with an in-memory IP rate limiter.
+- Use Postgres (`DATABASE_URL`, e.g. Neon) when configured, falling back to SQLite (`WAL` mode) locally; run single-worker FastAPI with an in-memory IP rate limiter.
 - Limits: 10 MB max size, max 7-day expiry, 1–100 views.
 
 ## Rules

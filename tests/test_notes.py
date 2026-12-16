@@ -13,6 +13,7 @@ from app.main import MAX_FILE_BYTES, MAX_PAYLOAD_BYTES, app
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     db_path = tmp_path / "test.db"
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("ASHNOTE_DB_PATH", str(db_path))
     with TestClient(app) as test_client:
         yield test_client, db_path

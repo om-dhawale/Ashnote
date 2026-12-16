@@ -11,10 +11,11 @@ from fastapi.staticfiles import StaticFiles
 
 from app.db import (
     RESERVED_NOTE_IDS,
+    DbTarget,
     cleanup_expired_notes,
     consume_note,
     create_note,
-    get_db_path,
+    get_db_target,
     init_db,
     note_exists,
 )
@@ -48,19 +49,19 @@ def _env_int(name: str, default: int) -> int:
     return int(raw)
 
 
-async def _cleanup_loop(db_path: Path, interval_seconds: int) -> None:
+async def _cleanup_loop(db_target: DbTarget, interval_seconds: int) -> None:
     while True:
         await asyncio.sleep(interval_seconds)
         try:
-            await asyncio.to_thread(cleanup_expired_notes, db_path)
+            await asyncio.to_thread(cleanup_expired_notes, db_target)
         except Exception:
             logger.exception("Cleanup job failed")
 
 
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
-    db_path = get_db_path()
-    init_db(db_path)
+    db_target = get_db_target()
+    init_db(db_target)
 
     app_instance.state.create_limiter = SlidingWindowLimiter(
         max_requests=_env_int("ASHNOTE_CREATE_LIMIT", DEFAULT_CREATE_LIMIT),
@@ -74,7 +75,7 @@ async def lifespan(app_instance: FastAPI):
     cleanup_interval = _env_int(
         "ASHNOTE_CLEANUP_INTERVAL_SECONDS", DEFAULT_CLEANUP_INTERVAL_SECONDS
     )
-    cleanup_task = asyncio.create_task(_cleanup_loop(db_path, cleanup_interval))
+    cleanup_task = asyncio.create_task(_cleanup_loop(db_target, cleanup_interval))
     try:
         yield
     finally:
@@ -168,7 +169,7 @@ async def api_create_note(
 
     now = int(time.time())
     expires_at = now + ttl_seconds
-    note_id = create_note(get_db_path(), ciphertext, expires_at, max_views, now=now)
+    note_id = create_note(get_db_target(), ciphertext, expires_at, max_views, now=now)
     return JSONResponse(
         content={"id": note_id, "expires_at": expires_at, "max_views": max_views},
         status_code=201,
@@ -183,7 +184,7 @@ def api_consume_note(note_id: str, request: Request) -> Response:
     if limited is not None:
         return limited
 
-    result = consume_note(get_db_path(), note_id)
+    result = consume_note(get_db_target(), note_id)
     if result is None:
         return _not_found_api()
 
@@ -207,6 +208,6 @@ def reveal_page(note_id: str, request: Request) -> Response:
     limited = _enforce_rate_limit(request, getattr(request.app.state, "read_limiter", None))
     if limited is not None:
         return limited
-    if not note_exists(get_db_path(), note_id):
+    if not note_exists(get_db_target(), note_id):
         return _not_found_html()
     return FileResponse(STATIC_DIR / "reveal.html", headers=NO_STORE_HEADERS)
